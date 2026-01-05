@@ -1,4 +1,4 @@
-#include <Ticker.h>
+#include <AntiDelay.h>
 #include <IRremote.hpp>
 int RLV = LOW;
 int BLV = HIGH;
@@ -7,7 +7,10 @@ int speed = 100;
 
 void switchLamp();
 
-Ticker LampTimer(switchLamp, speed, 0, MILLIS);
+AntiDelay switchLampDelay(speed);
+
+
+
 
 void switchLamp(){
   RLV = !RLV;
@@ -22,13 +25,13 @@ void setup() {
   IrReceiver.begin(IR_PIN, false);
   pinMode(11, OUTPUT);
   pinMode(10, OUTPUT);
-  LampTimer.start();
+
   Serial.begin(9600);
 }
 
 void loop() {
   // put your main code here, to run repeatedly:
-  LampTimer.update();
+
   if (IrReceiver.decode()) {
     uint32_t irCode = IrReceiver.decodedIRData.decodedRawData;
 
@@ -41,14 +44,17 @@ void loop() {
     }
     else if (irCode == 0xA55AFF00){
       speed = speed - 100;
-      if(speed < 200) speed = 200;
+      if(speed < 100) speed = 100;
     }
   
+  switchLampDelay.setInterval(speed);
   
-  LampTimer.interval(speed);
   }
   }
   IrReceiver.resume();
+  if (switchLampDelay){
+    switchLamp();
+  }
 }
 
 
